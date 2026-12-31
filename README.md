@@ -2,7 +2,7 @@
 
 A skill for improving 3D scenes one effect at a time, including a nine-step player movement pipeline.
 
-This repository contains the Claude export of Glowup 3d v11.
+This repository contains the Claude export of Glowup 3d v12.
 
 [Read the skill](skills/glowup-3d/SKILL.md)
 

@@ -165,6 +165,18 @@ Use instancing for anything repeated, and give costly effects an on/off switch.
 | GPU instancing | candles, crowds, debris | one object, thousands of varied copies |
 | Hanging gardens | terraces, balconies | plants spilling down each level |
 
+### Character and rig
+
+| Keyword | Where | Result to ask for |
+|---|---|---|
+| Wireframe overlay | whole character, check pass | see the real triangle count and where density is too high or too low (face denser than torso) |
+| Linear blend skinning | mesh to skeleton | each bone moves the right vertices with smooth weights; check weights as a heat map at elbows, knees, shoulders, belly |
+| Two-bone IK | legs and arms | a planted foot stays locked to the ground, knee or elbow bends naturally |
+| UV checker | whole character, check pass | even square checks, no stretching or visible seams |
+| Facial blendshapes | face | expressions from frown to grin without the face collapsing |
+
+For cloth folds use normal mapping (tangent-space normals). For skin versus cloth shine use roughness variation (GGX roughness).
+
 ### Water
 
 | Keyword | Where | Result to ask for |
@@ -183,6 +195,8 @@ Use instancing for anything repeated, and give costly effects an on/off switch.
 | Keyword | Where | Result to ask for |
 |---|---|---|
 | Softbox key light | one side of a subject | soft, clear shadows |
+| Three-point lighting | character face and body | key shapes the face, fill opens the shadows, rim separates it from the background |
+| PCF shadow mapping | floor under a character, real-time | smooth shadow edges instead of jagged pixel steps |
 | Soft shadows | whole scene | objects sit on the ground |
 | Ambient occlusion | gaps, joints, undersides | dark where light cannot reach |
 | Global illumination | shaded areas | color bounces between surfaces |
@@ -333,6 +347,7 @@ Use as starting points. Swap the subject, keep the logic. Each step is `keyword 
 7. **Valley flight with a dragon.** Procedural noise -> hills; normal mapping -> scales; PBR -> wet stone and dry bone; ambient occlusion -> folds; soft shadows -> castle; procedural sky -> sunset; subsurface scattering -> wings; instanced grass -> banks (60,000 blades in the reel); height fog -> lake; god rays -> towers; emissive bloom -> windows; filmic tone mapping -> keeps the sunset.
 8. **Candle city in a canyon.** Strata noise -> walls; boolean cuts -> doors and windows; interior mapping -> rooms; moonlight -> night; GPU instancing -> 10,000 candles; blackbody -> flames; inverse square falloff -> each flame lights only what is near; flicker noise -> flames; heat haze -> brazier; eye adaptation -> looking up at the stars.
 9. **Floating city in a storm.** Gerstner waves -> sea; trimaran -> wide hull base; floating settlement -> stacked decks; junk sails -> above the streets; verdigris -> copper roofs; hanging gardens -> terraces; supercell -> sky; chain lightning -> mast to mast; eyewall -> aerial view; tenebrism -> final hero shot.
+10. **Realistic game character.** Wireframe overlay -> mesh check; linear blend skinning -> skeleton; two-bone IK -> feet; UV checker -> before texturing; tangent-space normals -> shirt folds; GGX roughness -> skin vs cloth; facial blendshapes -> face; three-point lighting -> face; PCF shadow mapping -> floor; depth of field -> sharp face, blurred town.
 
 ## Motion and camera
 
