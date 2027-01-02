@@ -1,6 +1,6 @@
 ---
 name: "glowup-3d"
-description: "Turn a plain scene into a rich one by naming one graphics effect, saying exactly where it goes, and checking the result before the next one. Distilled from nine before/after reels (pirate cove, jungle, miniature station, Japanese castle, canyon race, sky temple, dragon valley, candle canyon, storm city)."
+description: "Turn a plain 3D scene or stiff animation into a rich one: name one graphics effect or animation principle, say exactly where it goes, and check the result before the next one."
 ---
 
 # Glow-up 3D
@@ -384,7 +384,124 @@ Use this when a scene has hits, jumps, landings or deaths. Same rule as visuals:
 - Unity: Animator states for the wind-up, Trail Renderer or VFX Graph, `Time.timeScale`, Cinemachine Impulse.
 - For implementation, use the `game-feel` skill (shake, hit stop, squash, knockback code) and a sound design skill for audio layers.
 
+## Animation principles
+
+Use this whenever something moves: character, creature, prop, cloth, door, UI or camera. Same rule as visuals: name the principle, the body part or object, and the visible result. "Make it smoother" gives nothing to build. "Overlap the forearm and sword 2 frames behind the shoulder" does.
+
+| # | Principle | Where | Result to ask for |
+|---|---|---|---|
+| 1 | Squash and stretch | impacts, jumps, soft things, faces | compresses on contact, stretches with speed, volume stays the same (if height scales by s, width and depth scale by 1/sqrt(s)). On realistic humans do it with the pose (bent knees, curled spine), not by scaling bones |
+| 2 | Anticipation | before any fast or heavy move | a smaller move the opposite way first; the bigger the action, the longer the wind-up |
+| 3 | Staging | key pose, camera, silhouette | the action reads from the gameplay camera even as a solid black shape |
+| 4 | Straight ahead and pose to pose | planning | pose to pose for acting, attacks and loops; straight ahead or simulation for fire, cloth, hair and debris |
+| 5 | Follow through and overlapping action | hair, cloth, tail, weapon, hands, head | parts start and stop at different times; loose parts pass the stop, then settle |
+| 6 | Slow in and slow out | every start, stop and change of direction | poses bunch up near the extremes and spread out in the middle; no constant speed except for machines |
+| 7 | Arcs | wrist, weapon tip, head, hips, feet | the path is a clean curve with no corners or wobble |
+| 8 | Secondary action | free hand, breath, eyes, cloak | a small action that supports the main one and never competes with it |
+| 9 | Timing and spacing | whole clip | frame count sets weight and mood; the gaps between poses set acceleration |
+| 10 | Exaggeration | key pose, anticipation, impact | push the line of action past the reference, then pull back until it still fits the art style |
+| 11 | Solid drawing (in 3D: solid posing) | every key pose | clear balance over the feet, twist between hips and chest, no mirrored left and right (twinning) |
+| 12 | Appeal | character as a whole | readable, specific poses that fit this character's personality and could not belong to anyone else |
+
+Principles can conflict with control. Give the player character short anticipation and let recovery be cancelled; give enemies long, clear anticipation so attacks can be read.
+
+### Why generated animation looks stiff
+
+Fix these in order; the first three cause most of it.
+
+| Giveaway | Fix |
+|---|---|
+| All joints key on the same frames | offset them: hips lead, then spine, chest, shoulder, elbow, wrist, weapon, each about 1-3 frames later |
+| Even or linear spacing | shape the curves by hand: slow out of the pose, fast through the action, slow into the hold |
+| Hips barely move | move the weight first: hips shift over the supporting foot before the other foot lifts |
+| Feet slide, or step forward on every hit | lock planted feet; step only when the swing needs the reach |
+| Left and right mirror each other | vary angle, height and timing of each side |
+| Hands or weapon travel in straight lines | add a breakdown pose that bends the path into an arc |
+| Frozen holds | moving hold: a small drift, breath or settle, never a dead stop |
+| Everything eases gently, hits feel soft | keep the strike to a few frames and let only the wind-up and recovery ease |
+| Same smooth curve on every move | contrast fast with slow and big with small across the clip |
+
+### Making an animation, step by step
+
+1. **Intent.** One line: who moves, why, how heavy, what mood. Note the frame rate, whether it loops, and whether it uses root motion or moves in place.
+2. **Reference.** Find real footage and note the frame of each key pose, the contacts and the total length. If no video can be viewed, say so and ask the user for a clip or screenshots.
+3. **Beat sheet.** Write a pose table before touching keys, and show it to the user for a large clip:
+
+```text
+Frame | Pose         | Weight on  | Hips / chest          | Hands / weapon     | Ease to next
+0     | ready        | both       | low, facing 20 right  | sword at hip       | slow out
+6     | anticipation | back foot  | hips back, chest wind | sword behind head  | hold 2, moving
+9     | contact      | front foot | hips lead, chest open | blade at target    | fast, near linear
+12    | follow       | front foot | chest past the target | blade past target  | slow in
+24    | settle       | both       | back to ready         | tip lands 2f late  | -
+```
+
+4. **Blocking.** Key only these poses, with stepped (constant) interpolation. Check silhouette, balance and timing here. If it does not read in blocking, smoothing will not save it.
+5. **Breakdowns.** Add one in-between per move to set the arc and decide which part leads.
+6. **Spline.** Switch to curves, then set spacing in the curve editor. Remove accidental overshoot, especially on feet.
+7. **Overlap and secondary.** Offset the chain, then add cloth, hair, fingers, breath and eyes.
+8. **Contacts and polish.** Lock feet and grips, match the loop ends in position and speed, add moving holds.
+9. **In context.** Play it in the engine at game speed, blended with the clips before and after it, from the gameplay camera.
+
+Do one step per pass and check it before moving on. Do not add overlap to a clip whose blocking is still wrong.
+
+### Starting frame counts (30 fps)
+
+Rough starting points, not rules. Measure the reference and adjust.
+
+| Action | Wind-up | Action | Recovery |
+|---|---|---|---|
+| Player light attack | 3-6 | 2-3 | 8-12 |
+| Player heavy attack | 10-16 | 3-4 | 15-25 |
+| Enemy attack, readable | 15-30 | 3-5 | 20-35 |
+| Jump | 2-4 | airtime comes from physics | landing 6-12 |
+| Dodge | 0-2 | 8-12 | 4-8 |
+| Walk cycle | - | 28-36 per loop | - |
+| Run cycle | - | 18-24 per loop | - |
+| Idle breath | - | 90-150 per loop | - |
+
+Heavier means slower to start and slower to stop, not just slower overall.
+
+### Check it, do not guess
+
+- **Contact sheet:** render every 2nd or 3rd frame side by side from a fixed camera. A single still cannot show motion.
+- **Silhouette:** flat black character on a light background at each key pose.
+- **Arc trail:** plot wrist, weapon tip, head and hips over time; look for corners.
+- **Foot slide:** measure planted-foot drift in world space; aim for under about 1 cm.
+- **Pops:** graph the frame-to-frame change per joint and look for spikes outside the intended strike.
+- **Loop:** first and last frame match in pose and speed, with no duplicated frame.
+- If playback cannot be seen here, say so and ask the user to check it in play. Never claim a clip feels good from numbers alone.
+
+### By tool
+
+- **Blender:** constant interpolation for blocking, Graph Editor for spacing, Motion Paths for arcs, IK with pole targets for planted feet, NLA for layers. The Python access to F-curves changed with slotted Actions, so check the installed version before scripting keys.
+- **Unreal:** Control Rig in Sequencer to author or fix clips, Anim Montage sections for wind-up, strike and recovery, additive layers for breath and recoil, Motion Warping to reach a target, foot IK for planting, Rigid Body or AnimDynamics nodes for cloth, hair and tails. Put effects and sound on Anim Notifies at the exact contact frame.
+- **Unity:** Animation window curves, Animator layers and blend trees, Animation Rigging (Two Bone IK, Damped Transform for overlap), Animation Events at the contact frame.
+- **Three.js or web:** AnimationMixer for clips; for procedural motion use springs or custom easing with a different delay per part, never one shared ease.
+
+### Animation prompt template
+
+```text
+Animate [WHO] doing [ACTION] at [FPS], [LENGTH] frames, [loop / one-shot], [root motion / in place].
+Weight and mood: [e.g. heavy, tired, furious]. Reference: [clip or real motion].
+First write a pose table with frame, supporting foot, hips, chest, hands and easing. Wait for my OK.
+Then block it with stepped keys and show a contact sheet from [CAMERA].
+Next pass: apply [PRINCIPLE] to [BODY PART] so that [VISIBLE RESULT]. Do not change other parts.
+```
+
+Example passes, one at a time:
+
+```text
+Apply anticipation to the hips and chest: coil away from the target for 6 frames before the swing.
+Apply overlapping action to the right arm: elbow 1, wrist 2 and sword tip 3 frames behind the shoulder.
+Apply arcs to the sword tip: one clean curve from behind the head to past the left knee, no corners.
+Keep the front foot locked from contact to recovery. No forward slide.
+Apply a moving hold to the final pose: 12 frames of slow settle, then breathing.
+```
+
 ## Player movement pipeline
+
+Apply the animation principles above while working through these steps.
 
 Use this for any movement a player or creature does (walk, run, sprint, jump, climb, swim, fly), biped or quadruped. List the movement types first, then take each one through the nine steps, same camera, checked in play.
 
@@ -420,4 +537,7 @@ Give the direction and the reference facts used, a starting scene prompt, then n
 - Building from imagination only: check a real reference, especially for scale and wear.
 - Asking too many questions: three at most, each with a recommended answer.
 - Repeating an effect that the log shows was undone.
+- Listing all twelve animation principles in one prompt: pick the one that fixes the worst giveaway and name the body part.
+- Smoothing a stiff clip with more easing: fix weight shift, offsets and arcs first.
+- Judging motion from one still frame: use a contact sheet or playback.
 - Copying a famous game or film design: borrow the technique, design your own subject.
